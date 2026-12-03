@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "varuna25"
-  }
+  },
+  "targets": {
+    "varuna25": {
+      "hosting": {
+        "fisher": [
+          "varuna25"
+        ],
+        "command": [
+          "varuna25-command"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
