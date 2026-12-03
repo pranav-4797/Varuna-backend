@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#B9E6DE">
+  <title>Varuna · Sea Safety</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Sign-in: the same living sea, calm -->
+  <section id="login" hidden>
+    <div class="stage login-stage"><svg id="sceneLogin"></svg>
+      <div class="wordmark"><h1>Varuna</h1><p>Is it safe to go out today?</p></div>
+    </div>
+    <div class="login-sheet">
+      <div class="langrow" id="loginLangs"></div>
+      <button id="googleBtn" class="btn solid wide" data-i18n="sign_in">Sign in with Google</button>
+      <form id="devForm" hidden>
+        <input id="devName" placeholder="name (local demo only)" autocomplete="off">
+        <button class="btn solid wide">Continue</button>
+      </form>
+      <p class="fine" id="loginErr" role="alert"></p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand"><img src="icon.svg" alt="" width="26" height="26"><b>Varuna</b></div>
+      <select id="langSel" aria-label="Language"></select>
+    </header>
+    <div id="banner" class="banner" hidden role="status"></div>
+
+    <main>
+      <!-- HOME -->
+      <section id="tab-home" class="tab">
+        <div class="stage" id="stage">
+          <svg id="scene"></svg>
+          <div class="verdict" id="verdict" aria-live="polite">
+            <div class="vrow"><span class="lamp" id="lamp"></span><h1 id="vLabel">…</h1></div>
+            <p id="vHead"></p>
+          </div>
+        </div>
+
+        <div class="sheet-panel">
+          <div class="stamp" id="stamp"></div>
+
+          <div class="gauges" id="gauges"></div>
+
+          <button class="speak" id="micBtn" aria-label="Speak">
+            <span class="mic-ico"><svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-3.07A8 8 0 0 0 20 11z"/></svg></span>
+            <span class="mic-txt" id="micTxt" data-i18n="speak">Speak</span>
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+          <p class="status" id="askStatus" role="status"></p>
+          <button class="link" id="kbBtn" data-i18n="type_instead">Type instead</button>
+          <form id="askForm" hidden><input id="askInput" autocomplete="off" data-i18n-ph="type_or_speak" placeholder="Type or speak your question"><button class="btn solid" data-i18n="send">Send</button></form>
+
+          <article class="note" id="narrCard" hidden>
+            <div class="note-h"><b data-i18n="advice">Advice</b><button class="icon-btn" id="speakBtn" aria-label="Play aloud"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button></div>
+            <p id="narr"></p>
+          </article>
+
+          <div class="fishrow" id="fishRow" hidden>
+            <svg id="compass" viewBox="0 0 80 80" width="76" height="76"><circle cx="40" cy="40" r="36" fill="#F4F7F7" stroke="#0B2B36" stroke-width="2"/><g id="needle"><path d="M40 8 L48 40 L40 34 L32 40 Z" fill="#FF5A1F"/><path d="M40 72 L45 44 L40 48 L35 44 Z" fill="#0B2B36" opacity=".25"/></g><text x="40" y="19" text-anchor="middle" font-size="9" font-weight="800" fill="#0B2B36" id="cN">N</text></svg>
+            <div><b id="fishDist"></b><div class="fine" id="fishSub"></div></div>
+          </div>
+
+          <h2 class="sec" data-i18n="readings">Sea now</h2>
+          <dl class="readings" id="readings"></dl>
+
+          <details class="why" id="evidence"><summary data-i18n="evidence">Why?</summary>
+            <ul id="reasonList" class="ev"></ul>
+            <p class="fine" data-i18n="ai_note"></p>
+          </details>
+          <div class="loc fine" id="locInfo"></div>
+        </div>
+      </section>
+
+      <!-- MAP -->
+      <section id="tab-map" class="tab plain" hidden>
+        <div id="map"></div>
+        <p class="fine">Boundary lines are simplified and approximate. Not for navigation. Cyan lines are INCOIS fishing zones.</p>
+        <p class="fine" id="pfzStatus"></p>
+      </section>
+
+      <!-- TRIP -->
+      <section id="tab-trip" class="tab plain" hidden>
+        <div id="tripActive" hidden class="tripwrap">
+          <svg class="ring" viewBox="0 0 220 220" width="260" height="260"><circle cx="110" cy="110" r="96" fill="none" stroke="#DCEBEA" stroke-width="16"/><circle id="ringArc" cx="110" cy="110" r="96" fill="none" stroke="#12A150" stroke-width="16" stroke-linecap="round" transform="rotate(-90 110 110)" stroke-dasharray="603" stroke-dashoffset="0"/></svg>
+          <div class="ring-in"><div class="countdown" id="countdown">--:--</div><div class="fine"><span data-i18n="return_by">Return by</span> <b id="retBy"></b></div></div>
+          <button class="btn solid wide good" id="backBtn" data-i18n="i_am_back">I am back safely</button>
+          <button class="btn wide" id="extBtn">+1 h</button>
+          <p class="fine">If you do not press this before the time ends, the Coast Guard console shows your boat as overdue.</p>
+        </div>
+        <form id="tripForm" hidden>
+          <h2 class="sec" data-i18n="start_trip">Start trip</h2>
+          <div class="chips" id="hourChips"></div>
+          <label>Boat name<input id="tVessel" maxlength="80" autocomplete="off"></label>
+          <label>Crew<input id="tCrew" type="number" min="1" max="200" value="2"></label>
+          <label class="check"><input id="tShare" type="checkbox"> <span data-i18n="share_position">Share my position</span></label>
+          <button class="btn solid wide" data-i18n="start_trip">Start trip</button>
+        </form>
+      </section>
+
+      <!-- ALERTS -->
+      <section id="tab-alerts" class="tab plain" hidden><div id="bulletins"></div></section>
+    </main>
+
+    <!-- lifebuoy SOS -->
+    <button id="sosBtn" class="sos" aria-label="SOS: hold to send">
+      <svg viewBox="0 0 120 120" width="112" height="112">
+        <circle cx="60" cy="60" r="38" fill="none" stroke="#FF5A1F" stroke-width="22"/>
+        <circle cx="60" cy="60" r="38" fill="none" stroke="#fff" stroke-width="22" stroke-dasharray="29.8 29.8" stroke-dashoffset="14.9"/>
+        <circle cx="60" cy="60" r="27" fill="#fff"/>
+        <circle id="holdArc" cx="60" cy="60" r="52" fill="none" stroke="#0B2B36" stroke-width="6" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="327" stroke-dashoffset="327"/>
+        <text x="60" y="68" text-anchor="middle" font-size="22" font-weight="800" fill="#D6382B">SOS</text>
+      </svg>
+    </button>
+    <div class="holdhint fine" id="holdHint" data-i18n="sos_hold">Hold to send SOS</div>
+
+    <nav class="nav">
+      <button data-tab="home" class="on"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg><i data-i18n="home">Home</i></button>
+      <button data-tab="map"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><i data-i18n="map">Map</i></button>
+      <button data-tab="trip"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><i data-i18n="trip">Trip</i></button>
+      <button data-tab="alerts"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg><i data-i18n="alerts">Alerts</i><em id="alertBadge" hidden></em></button>
+    </nav>
+  </div>
+
+  <!-- SOS sheet -->
+  <div id="sosSheet" class="overlay" hidden role="dialog" aria-modal="true">
+    <div class="overlay-body">
+      <h2 id="sosTitle" data-i18n="sos_sent">Help request sent.</h2>
+      <p class="fine" id="sosState"></p>
+      <div class="chips" id="sosTypes"></div>
+      <textarea id="sosNote" rows="2" maxlength="500" placeholder="What is happening? (optional)"></textarea>
+      <label>People on board<input id="sosPeople" type="number" min="1" max="200"></label>
+      <div class="row">
+        <label class="btn">Photo<input id="sosPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+        <button class="btn" id="sosRec">Voice note</button>
+      </div>
+      <p class="fine" id="sosAttach"></p>
+      <button class="btn solid wide" id="sosDetails">Send details</button>
+      <button class="btn wide" id="sosSafe" data-i18n="i_am_safe">I am safe, cancel</button>
+      <button class="btn ghost wide" id="sosClose">Close</button>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

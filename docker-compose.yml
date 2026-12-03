@@ -1,25 +1,38 @@
-# ORCA stack: FastAPI multi-agent backend + Vite-built chat UI on nginx.
-#
+# Varuna local stack.
 #   docker compose up --build
-#     UI      -> http://localhost:3000
-#     Backend -> http://localhost:8000  (docs at /docs)
-#
-# The browser talks to the backend directly at localhost:8000 (the UI's
-# default BACKEND_URL), so both ports must stay mapped to the host.
+#     Fisher PWA  -> http://localhost:3001
+#     Command     -> http://localhost:3002
+#     API         -> http://localhost:8000   (docs at /docs)
+# Backend listens on $PORT (8080 on Cloud Run); compose pins it to 8000 (fixes Varuna bug B5).
 
 services:
-  backend:
-    build: ./ORCA_Backend
+  api:
+    build: ./varuna_backend
+    environment:
+      PORT: "8000"
+      VARUNA_ENV: dev
+      VARUNA_ALLOW_DEV_AUTH: "1"          # local only
+      CORS_ORIGINS: http://localhost:3001,http://localhost:3002
+    env_file:
+      - ./varuna_backend/.env
     ports:
       - "8000:8000"
-    env_file:
-      - ./ORCA_Backend/.env      # GROQ_API_KEY etc. (create from .env.example)
     restart: unless-stopped
 
-  web:
-    build: ./ORCA UI
+  fisher:
+    build: ./varuna_fisher
+    environment:
+      API_BASE_URL: http://localhost:8000
+      DEV_AUTH: "true"
     ports:
-      - "3000:80"
-    depends_on:
-      - backend
-    restart: unless-stopped
+      - "3001:8080"
+    depends_on: [api]
+
+  command:
+    build: ./varuna_command
+    environment:
+      API_BASE_URL: http://localhost:8000
+      DEV_AUTH: "true"
+    ports:
+      - "3002:8080"
+    depends_on: [api]

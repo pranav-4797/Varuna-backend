@@ -1,65 +1,76 @@
-# ORCA fixes — this session
+# Varuna
 
-Four files changed. Drop each one into the matching path in your repo
-(overwriting the existing file), or apply `CHANGES.diff` with `git apply`
-from your repo root.
+**A voice-first, multilingual sea-safety copilot for India's fishers, and a live command console for the people who protect them. Powered by Gemini.**
 
-| File in this folder      | Goes to                                                  |
-|---------------------------|-----------------------------------------------------------|
-| `pfz_agent.py`             | `ORCA_Backend/agents/pfz_agent.py`                        |
-| `response_agent.py`        | `ORCA_Backend/agents/response_agent.py`                   |
-| `orchestrator__init__.py`  | `ORCA_Backend/orchestrator/__init__.py`                   |
-| `OceanMap.ts`               | `ORCA UI/src/components/map/OceanMap.ts`                 |
+Built for DevFest Pune "Build with Gemini" (5 Dec 2026).
 
-## 1. PFZ map lines not showing (`OceanMap.ts`)
+| App | What it is | Folder |
+|---|---|---|
+| **Varuna Fisher** | Mobile-first installable web app (PWA). Go / Caution / No-go verdict, voice questions in local languages, hold-to-send SOS, safe-return timer, boundary guard, advisories. | `varuna_fisher/` |
+| **Varuna Command** | Web console for Coast Guard / Marine Police / Fisheries / Port. SOS inbox with AI triage, overdue boats, boundary items, advisory broadcast, shift brief. | `varuna_command/` |
+| **Varuna API** | FastAPI on Cloud Run. Server-enforced roles, Gemini layer, live INCOIS / IMD data tools. | `varuna_backend/` |
 
-The "skip re-render" shortcut only compared the *data* (geojson + PFZ
-token), never whether a render had actually happened. If the map's canvas
-wasn't mounted yet the first time PFZ data loaded, the map silently stayed
-empty forever after — even once it became visible — because the shortcut
-thought "nothing changed" and skipped drawing. Fixed by also requiring
-`this.map` to exist and already have layers before taking the shortcut.
+## How Gemini is used
 
-## 2. SST/weather queries always "simulated" (`orchestrator/__init__.py`)
+- **Speech in / language out**: the fisher speaks in their own language; Gemini transcribes it and answers in the same language.
+- **Function calling over live data**: Gemini decides which tools to call (ocean state, safety verdict, maritime boundary, geocode, fishing zone). Every figure in the answer comes from a tool result; the model never invents numbers (`varuna_ai.py`, `llm_client.generate_with_tools`).
+- **Multimodal SOS triage**: a photo and/or voice note become a structured incident (type, severity, people, hazard, translated transcript) on the Command console.
+- **Translation**: authority advisories are translated into 8 coastal languages; UI strings for further languages are generated once and cached.
+- **Long-context brief**: the last 6–24 h of events become a one-page handover brief.
+- Also: catch-photo species candidates and permit/registration photo extraction (`/fisher/catch-check`, `/fisher/document-scan`).
 
-`ORCA_OCEAN_FUTURE_TIMEOUT_S` (the orchestrator's hard cutoff for the whole
-ocean-state fetch) defaulted to **22s**, but the INCOIS connector's own
-worst-case retry chain (3 dates × 2 time formats × 8s timeout, per field)
-can take up to **48s**. Any time INCOIS was slow rather than fully down,
-the orchestrator gave up first and served the simulated fallback. Bumped
-the default to **30s**. Turn on `ORCA_DEBUG_INCOIS=true` to see exactly
-which field is slow/failing if you want to tune further.
+**Safety rule:** the Go / Caution / No-go verdict is computed by deterministic thresholds over live data (`varuna_ai.compute_verdict`). Gemini explains, translates and triages; it never sets or overrides the verdict. Missing data shows **NO DATA**, never "safe". AI triage severity can raise but never lower what the fisher declared.
 
-## 3. Mumbai → Andhra Pradesh PFZ bug (`pfz_agent.py`)
+## Roles (server-enforced)
 
-The existing `_MAX_CENTRE_DIST_KM = 150` safety cap only validated the
-*landing centre's* distance. The coordinates actually shown to the user
-come from a separate step, `_nearest_point_on_lines()`, which scans
-**every PFZ line segment in the entire nationwide INCOIS dataset** with no
-distance cap and no state filter — bypassing the 150 km check entirely.
-That's how a query near Mumbai could surface a point near Andhra Pradesh
-while still reporting a small, misleading distance. Fixed by applying the
-same cap to that result; if it fails, the code falls back to the
-already-capped landing-centre advisory position instead. Added logging
-(resolved location / advisory region / selected PFZ) so any future
-occurrence is diagnosable from the logs.
+| Role | How obtained | Access |
+|---|---|---|
+| `fisher` | Sign in (default) | `/fisher/*`, `/public/*`, own data |
+| `authority` | Invite code (`VARUNA_AUTHORITY_INVITE_CODES`) or verified email in `VARUNA_AUTHORITY_EMAILS` | everything above + `/command/*`, SAR, fleet, user admin |
+| `admin` | `VARUNA_ADMIN_UIDS` / `VARUNA_ADMIN_EMAILS` | everything |
 
-## 4. PFZ answers were template-only, never AI-narrated (`response_agent.py` + `orchestrator/__init__.py`)
+Roles are decided on the server from a verified Firebase ID token. The client cannot choose or write its role (Firestore rules deny all client access to roles/SOS/trips).
 
-`generate_context_summary()` already supported PFZ data, but two separate
-code paths — the fast/deterministic orchestrator path and
-`ResponseAgent.run()` — returned the structured PFZ template immediately,
-before ever reaching the summary call. Added a shared `_pfz_narrative()`
-helper and wired it into both paths, so PFZ answers now get a
-query-specific AI opening line prepended above the **unchanged** structured
-template (cards, coordinates, scores, source chip all stay exactly as they
-were).
+**Judges:** open Varuna Command, sign in with Google, enter invite code `<PUT DEMO CODE HERE>`.
 
-## Verified
+## Live vs simulated (honesty note)
 
-- All three backend files: `python3 -m py_compile` clean, `pyflakes` shows
-  no new warnings (only pre-existing ones untouched by this change).
-- `OceanMap.ts`: full `tsc --noEmit` on the whole frontend passes clean.
-- Not verified against your live INCOIS feed or a live LLM call — my
-  sandbox can't reach `gemini.incois.gov.in` or your Groq key. Please
-  smoke-test the Mumbai query and a PFZ query after deploying.
+- **Live**: INCOIS ocean state / PFZ, IMD CAP alerts, tides, Gemini calls.
+- **Simulated (always badged `SIMULATED`)**: the radar vessel-detection demo and the fleet-convergence simulator.
+- Boundary geometry is simplified and approximate. "Not for navigation." Wording is always "requires verification", never "illegal".
+- Overdue boats show their **departure point** unless the fisher opted into position sharing.
+
+## Prior-work disclosure
+
+Varuna reuses the data connectors and specialist agents from our earlier open-source marine project (ORCA, built for a different hackathon, since rebranded): `data_connectors/`, `agents/`, `orchestrator/`, `sar/`. Everything else (Gemini layer, auth/roles, persistence, SOS/trip/command APIs, both interfaces, deployment) was written for this event. See the git history.
+
+## Run locally
+
+```bash
+cp varuna_backend/.env.example varuna_backend/.env   # add GEMINI_API_KEY, set VARUNA_ALLOW_DEV_AUTH=1 for local demo
+docker compose up --build
+# Fisher  http://localhost:3001   Command http://localhost:3002   API http://localhost:8000/docs
+```
+Local dev sign-in uses `Bearer dev:<name>` tokens (never enable `VARUNA_ALLOW_DEV_AUTH` in production). To become an authority locally, redeem your `VARUNA_AUTHORITY_INVITE_CODES` code in the Command gate.
+
+Without Docker:
+```bash
+cd varuna_backend && pip install -r requirements.txt && uvicorn main:app --port 8000
+cd varuna_fisher && python -m http.server 3001      # edit config.js for API_BASE
+cd varuna_command && python -m http.server 3002
+```
+Tests: `cd varuna_backend && python -m pytest -q`
+
+## Deploy to Cloud Run
+
+```bash
+export PROJECT_ID=... GEMINI_API_KEY=... FIREBASE_PROJECT_ID=... INVITE_CODE=...
+export FIREBASE_WEB_API_KEY=... FIREBASE_AUTH_DOMAIN=... FIREBASE_APP_ID=...
+./deploy/deploy.sh
+```
+Creates `varuna-api` (min-instances=1, Firestore store, CORS locked to the two UIs), `varuna-fisher`, `varuna-command`. Add both UI hostnames to Firebase Auth → Authorized domains, and restrict the Firebase web API key by HTTP referrer.
+
+## Layout note
+
+The Fisher app is designed around a living sea scene (`scene.js`): the tide staff shows the live wave height against the vessel class's real caution/unsafe limits, the pennant lengthens with gusts, and sky/sea palette follow the deterministic verdict. Mukta font files are bundled in `fonts/` so it works offline.
+

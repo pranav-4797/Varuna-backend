@@ -1,0 +1,9 @@
+{
+  "name": "Varuna - Sea Safety Copilot",
+  "short_name": "Varuna",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06202e",
+  "theme_color": "#06202e",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

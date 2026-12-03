@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Varuna Command · Maritime Operations</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='22' fill='%2306202e'/%3E%3Cpath d='M14 62c8 0 8-6 17-6s9 6 17 6 9-6 17-6 9 6 17 6' fill='none' stroke='%2322d3ee' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <section id="gate" class="gate">
+    <div class="gate-card">
+      <h1>Varuna <span>Command</span></h1>
+      <p>For Coast Guard, Marine Police, Fisheries and Port authorities.</p>
+      <button id="googleBtn" class="btn primary">Sign in with Google</button>
+      <form id="devForm" hidden><input id="devName" placeholder="dev name (local only)"><button class="btn">Continue</button></form>
+      <form id="inviteForm" hidden>
+        <p class="warn" id="gateMsg">This account is not authorised for Command.</p>
+        <input id="inviteCode" placeholder="Authority invite code" autocomplete="off">
+        <button class="btn primary">Redeem code</button>
+      </form>
+      <p class="err" id="gateErr"></p>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header>
+      <div class="brand"><b>VARUNA</b><span>COMMAND</span></div>
+      <div class="kpis">
+        <div class="kpi" id="kSos"><b>0</b><span>Open SOS</span></div>
+        <div class="kpi" id="kOd"><b>0</b><span>Overdue boats</span></div>
+        <div class="kpi" id="kBr"><b>0</b><span>Boundary items</span></div>
+        <div class="kpi" id="kVs"><b>0</b><span>Boats sharing</span></div>
+      </div>
+      <div class="who"><span id="whoAmI"></span><span id="aiState" class="pill"></span><button class="btn sm" id="briefBtn">Shift brief</button></div>
+    </header>
+
+    <div class="grid">
+      <aside class="col left"><h2>SOS inbox</h2><div id="sosList" class="list"></div></aside>
+      <main><div id="map"></div>
+        <div class="legend"><span class="dot r"></span>SOS <span class="dot o"></span>Overdue (departure point) <span class="dot b"></span>Boat <span class="dot y"></span>Boundary item
+          <button class="btn sm" id="simBtn">Radar scan (SIMULATED)</button></div>
+      </main>
+      <aside class="col right">
+        <h2>Overdue boats</h2><div id="odList" class="list"></div>
+        <h2>Boundary items <small>requires verification</small></h2><div id="brList" class="list"></div>
+        <h2>Broadcast advisory</h2>
+        <form id="bulForm">
+          <input id="bTitle" placeholder="Title" maxlength="120" required>
+          <textarea id="bBody" rows="3" placeholder="Message (English). Gemini translates it into 8 coastal languages." maxlength="1200" required></textarea>
+          <input id="bRegion" placeholder="Region (e.g. Konkan coast)" maxlength="80">
+          <button class="btn primary">Publish advisory</button>
+          <p class="fine" id="bMsg"></p>
+        </form>
+        <h2>Audit <small>last actions</small></h2><div id="auditList" class="list tiny"></div>
+      </aside>
+    </div>
+  </div>
+
+  <dialog id="briefDlg"><form method="dialog"><h3>Shift handover brief</h3>
+    <div class="row"><select id="briefHrs"><option>6</option><option selected>12</option><option>24</option></select>
+    <select id="briefLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select>
+    <button type="button" class="btn sm" id="briefGo">Generate</button></div>
+    <pre id="briefOut">Pick a window and press Generate.</pre><button class="btn">Close</button></form></dialog>
+
+  <script src="config.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

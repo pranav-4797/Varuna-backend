@@ -1,0 +1,4 @@
+{
+  "_readme": "Curated catch rules. Fill ONLY from official fisheries sources (state fisheries dept / MPEDA / CMFRI) and add the source URL. Gemini identifies candidate species; it never supplies rules. Empty on purpose: do not invent regulations.",
+  "species": []
+}
