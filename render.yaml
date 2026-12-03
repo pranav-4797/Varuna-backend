@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: varuna-api
+    runtime: docker
+    dockerfilePath: ./varuna_backend/Dockerfile
+    dockerContext: ./varuna_backend
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: VARUNA_ENV
+        value: production
+      - key: VARUNA_STORE
+        value: memory
+      - key: VARUNA_ALLOW_DEV_AUTH
+        value: "0"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: varuna25
+      - key: VARUNA_AUTHORITY_INVITE_CODES
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

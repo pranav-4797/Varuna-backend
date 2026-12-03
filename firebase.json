@@ -1,5 +1,49 @@
 {
   "firestore": {
     "rules": "firestore.rules"
-  }
+  },
+  "hosting": [
+    {
+      "target": "fisher",
+      "public": "varuna_fisher",
+      "ignore": [
+        "Dockerfile",
+        "nginx.conf.template",
+        "40-config.sh",
+        "**/.*"
+      ],
+      "headers": [
+        {
+          "source": "/config.js",
+          "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+        },
+        {
+          "source": "/sw.js",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        }
+      ],
+      "rewrites": [
+        { "source": "**", "destination": "/index.html" }
+      ]
+    },
+    {
+      "target": "command",
+      "public": "varuna_command",
+      "ignore": [
+        "Dockerfile",
+        "nginx.conf.template",
+        "40-config.sh",
+        "**/.*"
+      ],
+      "headers": [
+        {
+          "source": "/config.js",
+          "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+        }
+      ],
+      "rewrites": [
+        { "source": "**", "destination": "/index.html" }
+      ]
+    }
+  ]
 }

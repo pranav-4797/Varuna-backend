@@ -61,8 +61,17 @@ class MemoryStore:
 
 class FirestoreStore:
     def __init__(self) -> None:
-        from google.cloud import firestore  # lazy: only needed on Cloud Run
-        self._db = firestore.Client(project=os.getenv("GOOGLE_CLOUD_PROJECT") or None)
+        import json
+        from google.cloud import firestore  # lazy: only needed in production
+        sa_json = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+        if sa_json:
+            from google.oauth2 import service_account
+            info = json.loads(sa_json)
+            creds = service_account.Credentials.from_service_account_info(info)
+            project = os.getenv("GOOGLE_CLOUD_PROJECT") or info.get("project_id") or None
+            self._db = firestore.Client(project=project, credentials=creds)
+        else:
+            self._db = firestore.Client(project=os.getenv("GOOGLE_CLOUD_PROJECT") or None)
 
     def put(self, coll: str, doc_id: str, doc: dict) -> dict:
         self._db.collection(coll).document(doc_id).set(doc)
